@@ -91,11 +91,6 @@ Pay anyone on Nimiq by name. Send, request and split NIM with `.nim` names.
 ### [Hive](https://hive.heylogram.com)
 The Nimiq name hive: every `.nim` name is a cell. Publish your site, sign your settings, count your bees.
 
-<img src="assets/garurahive.png" width="56" align="left" alt="">
-
-### [Garura Hive](https://garurahive.heylogram.com)
-A tap-to-earn game in Nimiq Pay. Tap the honeycomb, fill your jar with honey and withdraw real NIM with no fee. No luck involved, and open source.
-
 <img src="assets/gramofon.png" width="56" align="left" alt="">
 
 ### [Gramofon](https://gramofon.heylogram.com)
