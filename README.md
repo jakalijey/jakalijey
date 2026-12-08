@@ -53,7 +53,33 @@ A self-custody wallet built around your name. Type `ayse.heylogram` instead of a
 ### [Lemur Blocks](https://lemurblocks.heylogram.com)
 A pixel climbing game: run, jump and spin your tail up a tower from the forest, through the ages, past eight planets to the summit. Mine ore, craft gear, dress your lemur.
 
-**How you win NIM:** half of the game vault becomes each month's prize pool, paid in NIM to ranked players who meet the month's play rules (days played, runs finished, lemur level). The top three places are checked by hand before they are paid. Sign in with your Nimiq wallet; signing in only signs a message and never moves funds. Take a `yourname.lemurblocks.nim` name, or seal your lemur into a character NFT and sell it in the Bazaar. Plays in the browser, inside Nimiq Pay, and on Windows from the Microsoft Store.
+**How you win NIM**
+
+Half of the game vault becomes each month's prize pool, paid in NIM. To get a share, in that month you need:
+
+- **5 different days** of play (the day turns at 03:00 Türkiye time)
+- **20 finished runs** accepted by the server
+- **Lemur level 10** (4,050 XP: 1 XP per floor, +200 XP for the first run of the day)
+- **The first account on your phone** (a second account on the same phone can't win)
+- **A place in the top 100**
+
+How the pool is split:
+
+- 🥇 1st: 40%
+- 🥈 2nd: 30%
+- 🥉 3rd: 20%
+- 4th to 100th: the other 10%, shared equally
+
+Players who miss a rule still show in the ranking, but their share moves down to the next player who meets the rules.
+
+**How it's paid**
+
+- When the month ends, the server freezes the ranking.
+- Every winner is checked: the rules above, a network or device shared with another player, too many rejected runs, a valid Nimiq address. Anything suspicious is held and looked at, not sent.
+- The list waits 24 hours so anyone can look at it, then clean shares go out from the vault one by one.
+- The top three places are always checked by hand before they are paid.
+
+Sign in with your Nimiq wallet: signing in only signs a message and never moves funds. Take a `yourname.lemurblocks.nim` name, or seal your lemur into a character NFT and sell it in the Bazaar. Plays in the browser, inside Nimiq Pay, and on Windows from the Microsoft Store.
 
 <img src="assets/pigeon.png" width="56" align="left" alt="">
 
