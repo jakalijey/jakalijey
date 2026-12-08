@@ -65,9 +65,9 @@ Half of the game vault becomes each month's prize pool, paid in NIM. To get a sh
 
 How the pool is split:
 
-- 🥇 1st: 40%
-- 🥈 2nd: 30%
-- 🥉 3rd: 20%
+- 1st: 40%
+- 2nd: 30%
+- 3rd: 20%
 - 4th to 100th: the other 10%, shared equally
 
 Players who miss a rule still show in the ranking, but their share moves down to the next player who meets the rules.
