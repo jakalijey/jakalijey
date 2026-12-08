@@ -1,0 +1,21 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="900" height="220" viewBox="0 0 900 220">
+  <style>
+    .r{fill:none;stroke-width:9;stroke-linecap:round;transform-origin:150px 110px}
+    .a{animation:s 18s linear infinite}
+    .b{animation:s 24s linear infinite reverse}
+    .c{animation:s 30s linear infinite}
+    .d{animation:s 36s linear infinite reverse}
+    @keyframes s{to{transform:rotate(360deg)}}
+    .t{font:700 46px 'Segoe UI',Helvetica,Arial,sans-serif;fill:#1A0D2E}
+    .u{font:400 18px 'Segoe UI',Helvetica,Arial,sans-serif;fill:#6B6479;letter-spacing:2px}
+    @media (prefers-color-scheme:dark){.t{fill:#F5EFE1}.u{fill:#B8B0C4}}
+  </style>
+  <g>
+    <path class="r a" stroke="#7C3AED" d="M150 22c60 0 88 28 88 88s-28 88-88 88-88-28-88-88 28-88 88-88z"/>
+    <path class="r b" stroke="#0D9488" d="M150 42c44 0 68 24 68 68s-24 68-68 68-68-24-68-68 24-68 68-68z" stroke-dasharray="300 60"/>
+    <path class="r c" stroke="#D97706" d="M150 62c30 0 48 18 48 48s-18 48-48 48-48-18-48-48 18-48 48-48z" stroke-dasharray="200 40"/>
+    <path class="r d" stroke="#16A34A" d="M150 82c17 0 28 11 28 28s-11 28-28 28-28-11-28-28 11-28 28-28z" stroke-dasharray="120 30"/>
+  </g>
+  <text class="t" x="290" y="108">jakalijey</text>
+  <text class="u" x="292" y="142">SOLO MAKER · TÜRKİYE · HEYLOGRAM</text>
+</svg>
