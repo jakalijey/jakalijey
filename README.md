@@ -6,6 +6,10 @@
 <!-- SPONSOR:BITIR -->
 
 <p align="center">
+  <a href="https://jakalijey.github.io/open-source-tree/?u=jakalijey"><img src="open-source-tree/tree.webp" width="100%" alt="My open source tree"></a>
+</p>
+
+<p align="center">
   <img src="banner.svg" width="100%" alt="jakalijey">
 </p>
 
