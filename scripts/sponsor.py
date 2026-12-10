@@ -1,15 +1,20 @@
-"""Sponsor banner at the top of the profile README.
+"""Sponsor banners at the top of the profile README.
 
 Runs from .github/workflows/sponsor.yml.
 
 How it works:
-1. A sponsor sends USDT to the address below, then opens a "Sponsor banner"
-   issue with the chain, the transaction hash, a link and a 1200x200 PNG.
-2. This script checks the payment on chain: 1 USDT buys 1 day.
-3. The owner comments /approve (or /reject) on the issue.
-4. Approved banners go into a queue and show at the top of README.md one
-   after another. When a banner's days are over it is removed and its
-   issue is closed.
+1. A sponsor opens a "Sponsor banner" issue: chain, slot, number of days,
+   name, link and a 1200x200 PNG. Nothing is paid yet.
+2. The bot checks the form and the PNG, then answers with an amount made
+   only for this request, for example 5.0317 USDT for 5 days. The last four
+   digits are a code: only the person who opened the issue knows it, so a
+   payment of exactly that amount proves it is theirs.
+3. The sponsor pays exactly that amount and comments the transaction hash.
+4. The bot checks the payment on chain and asks the owner, who comments
+   /approve (or /reject).
+5. Approved banners go into the queue of their slot (four slots, stacked)
+   and show one after another. When a banner's days are over it is removed
+   and its issue is closed.
 
 Everything an issue contains is untrusted: it is only parsed here, never
 passed to a shell, and only a checked https link and a checked PNG reach
@@ -19,10 +24,10 @@ import datetime as dt
 import hashlib
 import json
 import os
+import random
 import re
 import struct
 import sys
-import urllib.parse
 import urllib.error
 import urllib.request
 
@@ -31,7 +36,8 @@ REPO = os.environ.get("GITHUB_REPOSITORY", "jakalijey/jakalijey")
 ADDRESS = "0x425490412f1F6e4c6DB58DE0134548dF4Ec22c70"
 USD_PER_DAY = 1
 SLOTS = 4
-MAX_TX_AGE_DAYS = 7
+MAX_DAYS = 365
+QUOTE_HOURS = 48
 WIDTH, HEIGHT = 1200, 200
 MAX_PNG_BYTES = 1_000_000
 LABEL = "sponsor"
@@ -116,10 +122,14 @@ def rpc(chain, method, params):
 
 
 def load_state():
+    st = {}
     if os.path.exists(STATE):
         with open(STATE, encoding="utf-8") as f:
-            return json.load(f)
-    return {"used_tx": {}, "pending": {}, "queue": []}
+            st = json.load(f)
+    for k in ("used_tx", "quotes", "pending"):
+        st.setdefault(k, {})
+    st.setdefault("queue", [])
+    return st
 
 
 def save_state(state):
@@ -127,6 +137,10 @@ def save_state(state):
     with open(STATE, "w", encoding="utf-8") as f:
         json.dump(state, f, indent=2, sort_keys=True)
         f.write("\n")
+
+
+def known(state, num):
+    return num in state["quotes"] or num in state["pending"] or any(q["issue"] == num for q in state["queue"])
 
 
 # ---------- reading an issue ----------
@@ -147,18 +161,18 @@ SAFE_URL = re.compile(r"^https://[A-Za-z0-9.-]+(?::\d+)?(?:/[A-Za-z0-9\-._~:/?#\
 def read_issue(issue):
     body = issue.get("body") or ""
     chain = field(body, "Chain")
-    tx = field(body, "Transaction hash").lower()
     link = field(body, "Link")
     name = field(body, "Name")
     banner = field(body, "Banner")
-    slot_txt = field(body, "Slot")
-    m = re.match(r"\s*(\d)", slot_txt)
+    m = re.match(r"\s*(\d)", field(body, "Slot"))
     slot = int(m.group(1)) if m and 1 <= int(m.group(1)) <= SLOTS else 0  # 0 = earliest free
+    days_txt = field(body, "Days")
     errors = []
     if chain not in CHAINS:
         errors.append("Pick one of the listed chains.")
-    if not re.fullmatch(r"0x[0-9a-f]{64}", tx):
-        errors.append("The transaction hash must look like 0x followed by 64 hex characters.")
+    days = int(days_txt) if re.fullmatch(r"\s*\d{1,3}\s*", days_txt) else 0
+    if not 1 <= days <= MAX_DAYS:
+        errors.append(f"Days must be a whole number from 1 to {MAX_DAYS}.")
     if len(link) > 200 or not SAFE_URL.match(link):
         errors.append("The link must be a plain https:// address (up to 200 characters).")
     name = re.sub(r"[^\w .,&'-]", "", name, flags=re.U)[:40].strip()
@@ -169,10 +183,10 @@ def read_issue(issue):
     if not m:
         errors.append("Drag your PNG into the Banner box so GitHub uploads it.")
     img = m.group(0) if m else ""
-    return {"chain": chain, "tx": tx, "link": link, "name": name, "img": img, "slot": slot}, errors
+    return {"chain": chain, "days": days, "link": link, "name": name, "img": img, "slot": slot}, errors
 
 
-# ---------- checking the payment ----------
+# ---------- slots ----------
 
 def free_at(state, slot):
     """When a slot is free again: the end of the last banner queued in it."""
@@ -190,7 +204,27 @@ def when_text(start):
     return "right after approval" if start <= NOW else f"from {start:%Y-%m-%d %H:%M} UTC"
 
 
-def check_payment(chain, tx):
+# ---------- the amount made for one request ----------
+
+def new_code(state):
+    taken = {q["code"] for q in state["quotes"].values()}
+    taken |= {p.get("code") for p in state["pending"].values()}
+    free = [c for c in range(1, 10000) if c not in taken]
+    return random.SystemRandom().choice(free)
+
+
+def amount_text(days, code):
+    return f"{days * USD_PER_DAY}.{code:04d}"
+
+
+def amount_units(chain, days, code):
+    dec = CHAINS[chain]["dec"]
+    return days * USD_PER_DAY * 10 ** dec + code * 10 ** (dec - 4)
+
+
+# ---------- checking the payment ----------
+
+def check_payment(chain, tx, expected, not_before):
     c = CHAINS[chain]
     rec = rpc(chain, "eth_getTransactionReceipt", [tx])
     if not rec:
@@ -198,13 +232,12 @@ def check_payment(chain, tx):
     if rec.get("status") != "0x1":
         return None, "This transaction failed on chain."
     latest = int(rpc(chain, "eth_blockNumber", []), 16)
-    block_no = int(rec["blockNumber"], 16)
-    if latest - block_no < c["conf"]:
+    if latest - int(rec["blockNumber"], 16) < c["conf"]:
         return None, "The transaction needs a few more confirmations. " + RETRY
     block = rpc(chain, "eth_getBlockByNumber", [rec["blockNumber"], False])
     when = dt.datetime.fromtimestamp(int(block["timestamp"], 16), dt.timezone.utc)
-    if NOW - when > dt.timedelta(days=MAX_TX_AGE_DAYS):
-        return None, f"Only payments from the last {MAX_TX_AGE_DAYS} days count."
+    if when < not_before:
+        return None, "This payment was made before the amount was given here, so it can't be this request's payment."
     to_topic = "0x" + "0" * 24 + ADDRESS[2:].lower()
     total, sender = 0, ""
     for log in rec.get("logs", []):
@@ -213,11 +246,13 @@ def check_payment(chain, tx):
                 and t[0] == TRANSFER and t[2] == to_topic):
             total += int(log["data"], 16)
             sender = "0x" + t[1][-40:]
-    usd = total / 10 ** c["dec"]
-    if usd < USD_PER_DAY:
-        return None, f"I see no USDT transfer of at least {USD_PER_DAY} USDT to `{ADDRESS}` in this transaction."
-    return {"usd": round(usd, 2), "days": int(usd // USD_PER_DAY),
-            "from": sender, "paid_at": iso(when)}, None
+    if total == 0:
+        return None, f"I see no USDT sent to `{ADDRESS}` on {chain} in this transaction."
+    if total != expected:
+        got = total / 10 ** c["dec"]
+        return None, (f"This transaction sent {got} USDT, not the exact amount asked for. "
+                      f"The owner will look at it and get back to you.")
+    return {"usd": round(total / 10 ** c["dec"], 4), "from": sender, "paid_at": iso(when)}, None
 
 
 # ---------- checking the banner ----------
@@ -248,71 +283,90 @@ def fetch_png(url):
 # ---------- events ----------
 
 def on_issue(issue, state):
+    """A new or edited request: check it and give the amount to pay."""
     num = str(issue["number"])
-    if issue.get("state") != "open" or num in state["pending"] or any(
-            q["issue"] == num for q in state["queue"]):
+    if issue.get("state") != "open" or not any(l["name"] == LABEL for l in issue.get("labels", [])):
         return
-    if not any(l["name"] == LABEL for l in issue.get("labels", [])):
-        return
+    if num in state["pending"] or any(q["issue"] == num for q in state["queue"]):
+        return  # already paid: edits no longer change anything
     info, errors = read_issue(issue)
     if errors:
         comment(num, "I couldn't read this request yet. Edit the issue to fix it:\n\n- " + "\n- ".join(errors))
         return
-    if info["tx"] in state["used_tx"]:
+    try:
+        png = fetch_png(info["img"])
+    except Exception as e:  # noqa: BLE001
+        comment(num, f"The banner isn't right: {e} Edit the issue with a new PNG. Don't pay yet.")
+        return
+    old = state["quotes"].get(num)
+    sha = hashlib.sha256(png).hexdigest()
+    if old and old["chain"] == info["chain"] and old["days"] == info["days"]:
+        old.update(name=info["name"], link=info["link"], img=info["img"], slot=info["slot"], sha256=sha)
+        comment(num, f"Updated. The amount stays the same: **{amount_text(old['days'], old['code'])} USDT** on {old['chain']}.")
+        return
+    code = old["code"] if old else new_code(state)
+    q = dict(info, code=code, sha256=sha, author=issue["user"]["login"],
+             given=iso(NOW), expires=iso(NOW + dt.timedelta(hours=QUOTE_HOURS)))
+    state["quotes"][num] = q
+    slot, start = place(state, info["slot"])
+    comment(num, (
+        f"Everything looks right. To pay, send **exactly {amount_text(info['days'], code)} USDT** "
+        f"on **{info['chain']}** to\n\n`{ADDRESS}`\n\n"
+        f"The last four digits ({code:04d}) are this request's code: they show the payment is yours, "
+        f"so please send the amount exactly, no more and no less. "
+        f"This amount is valid for {QUOTE_HOURS} hours.\n\n"
+        f"Then comment the transaction hash (0x...) here. "
+        f"If approved now, the banner goes in slot {slot}, {when_text(start)}, for {info['days']} day(s)."))
+
+
+def on_tx_comment(issue, cmt, state):
+    """The sponsor commented a transaction hash: check it against their amount."""
+    num = str(issue["number"])
+    q = state["quotes"].get(num)
+    if not q or cmt["user"]["login"] not in (q["author"], OWNER):
+        return
+    m = re.search(r"0x[0-9a-fA-F]{64}", cmt.get("body") or "")
+    if not m:
+        return
+    pay_for(num, q, m.group(0).lower(), state)
+
+
+def pay_for(num, q, tx, state):
+    if tx in state["used_tx"]:
         comment(num, "This transaction was already used for another banner.")
         return
+    q["tx"] = tx
     try:
-        pay, err = check_payment(info["chain"], info["tx"])
+        pay, err = check_payment(q["chain"], tx, amount_units(q["chain"], q["days"], q["code"]),
+                                 parse_iso(q["given"]) - dt.timedelta(minutes=5))
     except Exception:  # noqa: BLE001
-        pay, err = None, "I couldn't reach " + info["chain"] + " just now. " + RETRY
+        pay, err = None, "I couldn't reach " + q["chain"] + " just now. " + RETRY
     if err:
+        q["retry"] = RETRY in err
         comment(num, err)
         return
-    try:
-        png = fetch_png(info["img"])
-    except Exception as e:  # noqa: BLE001
-        comment(num, f"Payment found, but the banner isn't right: {e} Edit the issue with a new PNG.")
-        state["used_tx"][info["tx"]] = num
-        state["pending"][num] = dict(info, **pay, sha256="", status="needs-banner")
-        return
-    state["used_tx"][info["tx"]] = num
-    state["pending"][num] = dict(info, **pay, sha256=hashlib.sha256(png).hexdigest(), status="waiting")
+    state["used_tx"][tx] = num
+    del state["quotes"][num]
+    state["pending"][num] = dict(q, **pay, status="waiting")
+    state["pending"][num].pop("retry", None)
     add_label(num, "paid")
-    comment(num, (f"Payment found: **{pay['usd']} USDT** on {info['chain']} from `{pay['from']}`, "
-                  f"so **{pay['days']} day(s)** at the top of the profile. "
-                  f"The banner is the right size. If approved now it goes in slot {place(state, info['slot'])[0]}, "
-                  f"{when_text(place(state, info['slot'])[1])}. Waiting for @{OWNER} to approve."))
+    slot, start = place(state, q["slot"])
+    comment(num, (f"Payment found: **{pay['usd']} USDT** on {q['chain']} from `{pay['from']}`, "
+                  f"with this request's code. If approved now it goes in slot {slot}, {when_text(start)}, "
+                  f"for {q['days']} day(s). Waiting for @{OWNER} to approve."))
 
 
-def on_edit_needs_banner(issue, state):
-    num = str(issue["number"])
-    p = state["pending"].get(num)
-    if not p or p["status"] != "needs-banner":
-        return
-    info, errors = read_issue(issue)
-    if errors or not info["img"]:
-        return
-    try:
-        png = fetch_png(info["img"])
-    except Exception as e:  # noqa: BLE001
-        comment(num, f"The banner still isn't right: {e}")
-        return
-    p.update(img=info["img"], link=info["link"], name=info["name"],
-             sha256=hashlib.sha256(png).hexdigest(), status="waiting")
-    add_label(num, "paid")
-    comment(num, f"The banner is right now. Waiting for @{OWNER} to approve.")
-
-
-def on_comment(issue, cmt, state):
+def on_owner_comment(issue, cmt, state):
     num = str(issue["number"])
     if cmt["user"]["login"] != OWNER:
         return
     word = (cmt.get("body") or "").strip().split()[:1]
     word = word[0].lower() if word else ""
     p = state["pending"].get(num)
-    if word == "/reject" and p:
-        del state["pending"][num]
-        comment(num, "This banner was not approved. The owner will contact you about the payment.")
+    if word == "/reject" and (p or num in state["quotes"]):
+        state["pending"].pop(num, None)
+        state["quotes"].pop(num, None)
+        comment(num, "This banner was not approved. If you paid, the owner will contact you about a refund.")
         close(num)
         return
     if word != "/approve" or not p or p["status"] != "waiting":
@@ -324,8 +378,8 @@ def on_comment(issue, cmt, state):
         comment(num, f"I can't load the banner any more: {e}")
         return
     if hashlib.sha256(png).hexdigest() != p["sha256"]:
-        comment(num, "The banner changed after it was checked. Edit the issue again so I check the new one.")
-        p["status"] = "needs-banner"
+        comment(num, "The banner file changed after it was checked, so I can't approve it. "
+                     f"@{OWNER} the sponsor needs to put the original PNG back.")
         return
     os.makedirs("sponsor", exist_ok=True)
     with open(f"sponsor/{num}.png", "wb") as f:
@@ -333,11 +387,30 @@ def on_comment(issue, cmt, state):
     slot, start = place(state, p.get("slot", 0))
     end = start + dt.timedelta(days=p["days"])
     state["queue"].append({"issue": num, "name": p["name"], "link": p["link"], "slot": slot,
+                           "days": p["days"], "usd": p["usd"], "chain": p["chain"],
                            "start": iso(start), "end": iso(end)})
     del state["pending"][num]
     add_label(num, "approved")
     when = "now" if start <= NOW else f"on {start:%Y-%m-%d %H:%M} UTC"
     comment(num, f"Approved. Your banner shows in slot {slot} {when} and stays until {end:%Y-%m-%d %H:%M} UTC. Thank you!")
+
+
+def scheduled(state):
+    # Amounts nobody paid in time.
+    for num, q in list(state["quotes"].items()):
+        if parse_iso(q["expires"]) <= NOW and not q.get("tx"):
+            del state["quotes"][num]
+            comment(num, "No payment came within the time, so this amount has expired. "
+                         "Don't send it now; edit the issue to get a new amount.")
+    # Payments that weren't confirmed yet, or a chain that couldn't be reached.
+    for num, q in list(state["quotes"].items()):
+        if q.get("retry") and q.get("tx"):
+            pay_for(num, q, q["tx"], state)
+    # Requests the bot hasn't answered yet (for example the first run after a pause).
+    issues = gh("GET", f"/repos/{REPO}/issues?labels={LABEL}&state=open&per_page=50") or []
+    for issue in issues:
+        if not known(state, str(issue["number"])) and issue.get("comments", 0) == 0:
+            on_issue(issue, state)
 
 
 def expire(state):
@@ -389,25 +462,16 @@ def main():
     if os.environ.get("GITHUB_EVENT_PATH") and os.path.exists(os.environ["GITHUB_EVENT_PATH"]):
         with open(os.environ["GITHUB_EVENT_PATH"], encoding="utf-8") as f:
             event = json.load(f)
+    issue = event.get("issue", {})
 
-    if event_name == "issues" and "pull_request" not in event.get("issue", {}):
-        on_issue(event["issue"], state)
-        on_edit_needs_banner(event["issue"], state)
-    elif event_name == "issue_comment" and "pull_request" not in event.get("issue", {}):
-        on_comment(event["issue"], event["comment"], state)
+    if event_name == "issues" and "pull_request" not in issue:
+        on_issue(issue, state)
+    elif event_name == "issue_comment" and "pull_request" not in issue:
+        if any(l["name"] == LABEL for l in issue.get("labels", [])):
+            on_owner_comment(issue, event["comment"], state)
+            on_tx_comment(issue, event["comment"], state)
     else:
-        # Scheduled run: look again at open requests whose payment wasn't confirmed yet.
-        issues = gh("GET", f"/repos/{REPO}/issues?labels={LABEL}&state=open&per_page=50") or []
-        for issue in issues:
-            num = str(issue["number"])
-            if num in state["pending"] or any(q["issue"] == num for q in state["queue"]):
-                continue
-            if any(l["name"] == "paid" for l in issue.get("labels", [])):
-                continue
-            last = gh("GET", f"/repos/{REPO}/issues/{num}/comments?per_page=100") or []
-            if last and RETRY not in (last[-1].get("body") or ""):
-                continue
-            on_issue(issue, state)
+        scheduled(state)
 
     expire(state)
     save_state(state)

@@ -19,7 +19,7 @@ concurrency:
 
 jobs:
   sponsor:
-    if: github.event_name != 'issue_comment' || github.event.comment.user.login == 'jakalijey'
+    if: github.event_name != 'issue_comment' || github.event.comment.user.type != 'Bot'
     runs-on: ubuntu-latest
     steps:
       - uses: actions/checkout@v4

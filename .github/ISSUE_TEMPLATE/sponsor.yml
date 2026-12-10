@@ -6,9 +6,9 @@ body:
   - type: markdown
     attributes:
       value: |
-        **1 USDT buys 1 day** at the top of this profile. Send USDT first, then fill in this form.
+        **1 USDT buys 1 day** at the top of this profile. **Don't pay yet.** Fill in this form first.
 
-        Address (the same on every chain below): `0x425490412f1F6e4c6DB58DE0134548dF4Ec22c70`
+        A bot checks your banner and answers with an amount made only for this request, for example `7.0317 USDT` for 7 days. The last four digits are your code: paying exactly that amount shows the payment is yours. Then you comment the transaction hash here.
 
         Banner: a **PNG, exactly 1200x200 pixels, up to 1 MB**. Every banner is checked by hand before it shows; a banner that is not approved is refunded.
   - type: dropdown
@@ -27,10 +27,11 @@ body:
     validations:
       required: true
   - type: input
-    id: tx
+    id: days
     attributes:
-      label: Transaction hash
-      placeholder: "0x..."
+      label: Days
+      description: How many days (1 to 365). 1 USDT a day.
+      placeholder: "7"
     validations:
       required: true
   - type: input
