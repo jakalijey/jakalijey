@@ -30,6 +30,7 @@ OWNER = "jakalijey"
 REPO = os.environ.get("GITHUB_REPOSITORY", "jakalijey/jakalijey")
 ADDRESS = "0x425490412f1F6e4c6DB58DE0134548dF4Ec22c70"
 USD_PER_DAY = 1
+SLOTS = 4
 MAX_TX_AGE_DAYS = 7
 WIDTH, HEIGHT = 1200, 200
 MAX_PNG_BYTES = 1_000_000
@@ -150,6 +151,9 @@ def read_issue(issue):
     link = field(body, "Link")
     name = field(body, "Name")
     banner = field(body, "Banner")
+    slot_txt = field(body, "Slot")
+    m = re.match(r"\s*(\d)", slot_txt)
+    slot = int(m.group(1)) if m and 1 <= int(m.group(1)) <= SLOTS else 0  # 0 = earliest free
     errors = []
     if chain not in CHAINS:
         errors.append("Pick one of the listed chains.")
@@ -165,10 +169,26 @@ def read_issue(issue):
     if not m:
         errors.append("Drag your PNG into the Banner box so GitHub uploads it.")
     img = m.group(0) if m else ""
-    return {"chain": chain, "tx": tx, "link": link, "name": name, "img": img}, errors
+    return {"chain": chain, "tx": tx, "link": link, "name": name, "img": img, "slot": slot}, errors
 
 
 # ---------- checking the payment ----------
+
+def free_at(state, slot):
+    """When a slot is free again: the end of the last banner queued in it."""
+    return max([parse_iso(q["end"]) for q in state["queue"] if q.get("slot", 1) == slot] + [NOW])
+
+
+def place(state, want):
+    """(slot, start) for a request: the chosen slot, or the one free soonest."""
+    if want:
+        return want, free_at(state, want)
+    return min(((s, free_at(state, s)) for s in range(1, SLOTS + 1)), key=lambda x: (x[1], x[0]))
+
+
+def when_text(start):
+    return "right after approval" if start <= NOW else f"from {start:%Y-%m-%d %H:%M} UTC"
+
 
 def check_payment(chain, tx):
     c = CHAINS[chain]
@@ -260,7 +280,8 @@ def on_issue(issue, state):
     add_label(num, "paid")
     comment(num, (f"Payment found: **{pay['usd']} USDT** on {info['chain']} from `{pay['from']}`, "
                   f"so **{pay['days']} day(s)** at the top of the profile. "
-                  f"The banner is the right size. Waiting for @{OWNER} to approve."))
+                  f"The banner is the right size. If approved now it goes in slot {place(state, info['slot'])[0]}, "
+                  f"{when_text(place(state, info['slot'])[1])}. Waiting for @{OWNER} to approve."))
 
 
 def on_edit_needs_banner(issue, state):
@@ -309,15 +330,14 @@ def on_comment(issue, cmt, state):
     os.makedirs("sponsor", exist_ok=True)
     with open(f"sponsor/{num}.png", "wb") as f:
         f.write(png)
-    last_end = max([parse_iso(q["end"]) for q in state["queue"]] + [NOW])
-    start = max(NOW, last_end)
+    slot, start = place(state, p.get("slot", 0))
     end = start + dt.timedelta(days=p["days"])
-    state["queue"].append({"issue": num, "name": p["name"], "link": p["link"],
+    state["queue"].append({"issue": num, "name": p["name"], "link": p["link"], "slot": slot,
                            "start": iso(start), "end": iso(end)})
     del state["pending"][num]
     add_label(num, "approved")
-    when = "now" if start == NOW else f"on {start:%Y-%m-%d %H:%M} UTC"
-    comment(num, f"Approved. Your banner shows {when} and stays until {end:%Y-%m-%d %H:%M} UTC. Thank you!")
+    when = "now" if start <= NOW else f"on {start:%Y-%m-%d %H:%M} UTC"
+    comment(num, f"Approved. Your banner shows in slot {slot} {when} and stays until {end:%Y-%m-%d %H:%M} UTC. Thank you!")
 
 
 def expire(state):
@@ -335,23 +355,28 @@ def expire(state):
 
 
 def render(state):
-    live = [q for q in state["queue"] if parse_iso(q["start"]) <= NOW < parse_iso(q["end"])]
     new_issue = f"https://github.com/{REPO}/issues/new?template=sponsor.yml"
-    if live:
-        q = live[0]
-        block = (f'<p align="center">\n'
-                 f'  <a href="{q["link"]}"><img src="sponsor/{q["issue"]}.png" width="100%" alt="Sponsor: {q["name"]}"></a><br>\n'
-                 f'  <sub>Sponsor · <a href="{new_issue}">your banner here</a> · {USD_PER_DAY} USDT a day</sub>\n'
-                 f'</p>')
-    else:
-        block = (f'<p align="center">\n'
-                 f'  <sub><a href="{new_issue}">Sponsor this profile</a>: your {WIDTH}x{HEIGHT} banner here, '
-                 f'{USD_PER_DAY} USDT a day</sub>\n'
-                 f'</p>')
+    rows, status = [], []
+    for s in range(1, SLOTS + 1):
+        live = [q for q in state["queue"]
+                if q.get("slot", 1) == s and parse_iso(q["start"]) <= NOW < parse_iso(q["end"])]
+        if live:
+            q = live[0]
+            rows.append(f'  <a href="{q["link"]}"><img src="sponsor/{q["issue"]}.png" width="100%" '
+                        f'alt="Sponsor: {q["name"]}"></a><br>')
+        free = free_at(state, s)
+        if free <= NOW:
+            status.append(f"slot {s}: free now")
+        else:
+            days = -(-(free - NOW).total_seconds() // 86400)
+            status.append(f"slot {s}: free {free:%d %b} ({int(days)} day{'s' if days != 1 else ''})")
+    block = ('<p align="center">\n' + "\n".join(rows) + ("\n" if rows else "")
+             + f'  <sub><a href="{new_issue}">Sponsor this profile</a>: {WIDTH}x{HEIGHT} banner, '
+             + f'{USD_PER_DAY} USDT a day · ' + " · ".join(status) + '</sub>\n</p>')
     with open(README, encoding="utf-8") as f:
         text = f.read()
     new = re.sub(re.escape(START) + r".*?" + re.escape(END),
-                 START + "\n" + block + "\n" + END, text, flags=re.S)
+                 lambda m: START + "\n" + block + "\n" + END, text, flags=re.S)
     if new != text:
         with open(README, "w", encoding="utf-8") as f:
             f.write(new)
