@@ -1,6 +1,6 @@
 <!-- SPONSOR:BASLA -->
 <p align="center">
-  <sub><a href="https://github.com/jakalijey/jakalijey/issues/new?template=sponsor.yml">Sponsor this profile</a>: your 1200x200 banner here, 1 USDT a day</sub>
+  <sub><a href="https://github.com/jakalijey/jakalijey/issues/new?template=sponsor.yml">Sponsor this profile</a>: 1200x200 banner, 1 USDT a day · slot 1: free now · slot 2: free now · slot 3: free now · slot 4: free now</sub>
 </p>
 <!-- SPONSOR:BITIR -->
 
