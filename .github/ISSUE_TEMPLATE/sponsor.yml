@@ -1,0 +1,49 @@
+name: Sponsor banner
+description: Put your banner at the top of this profile. 1 USDT = 1 day.
+title: "Sponsor banner"
+labels: ["sponsor"]
+body:
+  - type: markdown
+    attributes:
+      value: |
+        **1 USDT buys 1 day** at the top of this profile. Send USDT first, then fill in this form.
+
+        Address (the same on every chain below): `0x425490412f1F6e4c6DB58DE0134548dF4Ec22c70`
+
+        Banner: a **PNG, exactly 1200x200 pixels, up to 1 MB**. Every banner is checked by hand before it shows; a banner that is not approved is refunded.
+  - type: dropdown
+    id: chain
+    attributes:
+      label: Chain
+      options: ["Polygon", "Ethereum", "BNB Chain", "Arbitrum", "Optimism"]
+    validations:
+      required: true
+  - type: input
+    id: tx
+    attributes:
+      label: Transaction hash
+      placeholder: "0x..."
+    validations:
+      required: true
+  - type: input
+    id: name
+    attributes:
+      label: Name
+      description: Shown as the banner's alt text.
+    validations:
+      required: true
+  - type: input
+    id: link
+    attributes:
+      label: Link
+      description: Where the banner goes when clicked (https://).
+      placeholder: "https://"
+    validations:
+      required: true
+  - type: textarea
+    id: banner
+    attributes:
+      label: Banner
+      description: Drag your 1200x200 PNG into this box.
+    validations:
+      required: true

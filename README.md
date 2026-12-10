@@ -1,3 +1,9 @@
+<!-- SPONSOR:BASLA -->
+<p align="center">
+  <sub><a href="https://github.com/jakalijey/jakalijey/issues/new?template=sponsor.yml">Sponsor this profile</a>: your 1200x200 banner here, 1 USDT a day</sub>
+</p>
+<!-- SPONSOR:BITIR -->
+
 <p align="center">
   <img src="banner.svg" width="100%" alt="jakalijey">
 </p>
