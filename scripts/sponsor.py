@@ -159,6 +159,7 @@ SAFE_URL = re.compile(r"^https://[A-Za-z0-9.-]+(?::\d+)?(?:/[A-Za-z0-9\-._~:/?#\
 
 
 def read_issue(issue):
+    owner = (issue.get("user") or {}).get("login") == OWNER
     body = issue.get("body") or ""
     chain = field(body, "Chain")
     link = field(body, "Link")
@@ -180,6 +181,8 @@ def read_issue(issue):
         errors.append("Give a name (letters and numbers, up to 40 characters).")
     m = re.search(r"https://(?:github\.com/user-attachments/assets/[0-9a-f-]+"
                   r"|user-images\.githubusercontent\.com/[^\s)\"']+)", banner)
+    if not m and owner:  # the owner may also point at a PNG kept in this repository
+        m = re.search(r"https://raw\.githubusercontent\.com/" + re.escape(REPO) + r"/main/sponsor/house/[\w.-]+\.png", banner)
     if not m:
         errors.append("Drag your PNG into the Banner box so GitHub uploads it.")
     img = m.group(0) if m else ""
@@ -300,6 +303,12 @@ def on_issue(issue, state):
         return
     old = state["quotes"].get(num)
     sha = hashlib.sha256(png).hexdigest()
+    if issue["user"]["login"] == OWNER:
+        # The owner's own banner: no payment and no approval step.
+        state["quotes"].pop(num, None)
+        state["pending"][num] = dict(info, sha256=sha, usd=0, chain="-", status="waiting")
+        on_owner_comment(issue, {"user": {"login": OWNER}, "body": "/approve"}, state)
+        return
     if old and old["chain"] == info["chain"] and old["days"] == info["days"]:
         old.update(name=info["name"], link=info["link"], img=info["img"], slot=info["slot"], sha256=sha)
         comment(num, f"Updated. The amount stays the same: **{amount_text(old['days'], old['code'])} USDT** on {old['chain']}.")
