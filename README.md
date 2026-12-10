@@ -3,12 +3,12 @@
 </p>
 
 <p align="center">
-  <img src="https://readme-typing-svg.demolab.com/?lines=Building+Heylogram+from+T%C3%BCrkiye;150+merged+pull+requests+in+open+source;Sarmal%3A+a+cipher+built+to+be+broken&font=Fira+Code&color=D97706&center=true&vCenter=true&width=520&height=40&pause=1200" alt="typing">
+  <img src="https://readme-typing-svg.demolab.com/?lines=Building+Heylogram+from+T%C3%BCrkiye;151+merged+pull+requests+in+open+source;Sarmal%3A+a+cipher+built+to+be+broken&font=Fira+Code&color=D97706&center=true&vCenter=true&width=520&height=40&pause=1200" alt="typing">
 </p>
 
 <p align="center">
   <img src="https://komarev.com/ghpvc/?username=jakalijey&color=7c3aed&style=flat-square&label=profile+views" alt="profile views">
-  <img src="https://img.shields.io/badge/merged_PRs-150-0d9488?style=flat-square" alt="150 merged PRs">
+  <img src="https://img.shields.io/badge/merged_PRs-151-0d9488?style=flat-square" alt="151 merged PRs">
   <img src="https://img.shields.io/badge/Pull_Shark-gold-d97706?style=flat-square" alt="Pull Shark gold">
 </p>
 
