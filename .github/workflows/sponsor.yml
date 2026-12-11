@@ -22,7 +22,7 @@ jobs:
     if: github.event_name != 'issue_comment' || github.event.comment.user.type != 'Bot'
     runs-on: ubuntu-latest
     steps:
-      - uses: actions/checkout@v4
+      - uses: actions/checkout@v7
       - name: Check payments and update the banner
         env:
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
