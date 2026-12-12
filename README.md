@@ -1,7 +1,7 @@
 <!-- SPONSOR:BASLA -->
 <p align="center">
   <a href="https://webboos.heylogram.com"><img src="sponsor/1.png" width="100%" alt="Sponsor: Webboos"></a><br>
-  <sub><a href="https://github.com/jakalijey/jakalijey/issues/new?template=sponsor.yml">Sponsor this profile</a>: 1200x200 banner, 1 USDT a day · slot 1: free 13 Dec (3 days) · slot 2: free now · slot 3: free now · slot 4: free now</sub>
+  <sub><a href="https://github.com/jakalijey/jakalijey/issues/new?template=sponsor.yml">Sponsor this profile</a>: 1200x200 banner, 1 USDT a day · slot 1: free 13 Dec (2 days) · slot 2: free now · slot 3: free now · slot 4: free now</sub>
 </p>
 <!-- SPONSOR:BITIR -->
 
