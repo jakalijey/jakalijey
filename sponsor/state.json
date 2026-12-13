@@ -1,18 +1,6 @@
 {
   "pending": {},
-  "queue": [
-    {
-      "chain": "-",
-      "days": 3,
-      "end": "2026-12-13T17:37:08Z",
-      "issue": "1",
-      "link": "https://webboos.heylogram.com",
-      "name": "Webboos",
-      "slot": 1,
-      "start": "2026-12-10T17:37:08Z",
-      "usd": 0
-    }
-  ],
+  "queue": [],
   "quotes": {},
   "used_tx": {}
 }
