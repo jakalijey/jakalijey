@@ -14,12 +14,12 @@
 </p>
 
 <p align="center">
-  <img src="https://readme-typing-svg.demolab.com/?lines=Building+Heylogram+from+T%C3%BCrkiye;178+merged+pull+requests+in+open+source;Sarmal%3A+a+cipher+built+to+be+broken&font=Fira+Code&color=D97706&center=true&vCenter=true&width=520&height=40&pause=1200" alt="typing">
+  <img src="https://readme-typing-svg.demolab.com/?lines=Building+Heylogram+from+T%C3%BCrkiye;221+merged+pull+requests+in+open+source;Sarmal%3A+a+cipher+built+to+be+broken&font=Fira+Code&color=D97706&center=true&vCenter=true&width=520&height=40&pause=1200" alt="typing">
 </p>
 
 <p align="center">
   <img src="https://komarev.com/ghpvc/?username=jakalijey&color=7c3aed&style=flat-square&label=profile+views" alt="profile views">
-  <img src="https://img.shields.io/badge/merged_PRs-178-0d9488?style=flat-square" alt="178 merged PRs">
+  <img src="https://img.shields.io/badge/merged_PRs-221-0d9488?style=flat-square" alt="221 merged PRs">
   <img src="https://img.shields.io/badge/Pull_Shark-gold-d97706?style=flat-square" alt="Pull Shark gold">
 </p>
 
@@ -131,11 +131,11 @@ It is an **unreviewed experiment**: don't protect real secrets with it. Instead 
 
 <!-- PR-ROZETLERI:BASLA -->
 <p>
+  <a href="https://github.com/jj-chain/jj-core/pulls?q=author%3Ajakalijey+is%3Amerged"><img src="https://img.shields.io/badge/jj--core-62-1A0D2E?style=flat-square" alt="jj-core 62"></a>
   <a href="https://github.com/erkamyaman/rust-anything/pulls?q=author%3Ajakalijey+is%3Amerged"><img src="https://img.shields.io/badge/rust--anything-62-1A0D2E?style=flat-square" alt="rust-anything 62"></a>
   <a href="https://github.com/conn3xorg/conn3x/pulls?q=author%3Ajakalijey+is%3Amerged"><img src="https://img.shields.io/badge/conn3x-22-1A0D2E?style=flat-square" alt="conn3x 22"></a>
-  <a href="https://github.com/jj-chain/jj-core/pulls?q=author%3Ajakalijey+is%3Amerged"><img src="https://img.shields.io/badge/jj--core-21-1A0D2E?style=flat-square" alt="jj-core 21"></a>
   <a href="https://github.com/corvus-gateway/corvus/pulls?q=author%3Ajakalijey+is%3Amerged"><img src="https://img.shields.io/badge/corvus-16-1A0D2E?style=flat-square" alt="corvus 16"></a>
-  <a href="https://github.com/srpadmanabhuni/agentest/pulls?q=author%3Ajakalijey+is%3Amerged"><img src="https://img.shields.io/badge/agentest-8-1A0D2E?style=flat-square" alt="agentest 8"></a>
+  <a href="https://github.com/srpadmanabhuni/agentest/pulls?q=author%3Ajakalijey+is%3Amerged"><img src="https://img.shields.io/badge/agentest-10-1A0D2E?style=flat-square" alt="agentest 10"></a>
   <a href="https://github.com/nimiq/awesome/pulls?q=author%3Ajakalijey+is%3Amerged"><img src="https://img.shields.io/badge/nimiq%2Fawesome-3-1A0D2E?style=flat-square" alt="nimiq/awesome 3"></a>
 </p>
 <!-- PR-ROZETLERI:BITIR -->
